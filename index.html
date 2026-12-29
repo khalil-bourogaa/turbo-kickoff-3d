@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Turbo Kickoff 3D — Browser Car Soccer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- Supersonic Edge Indicator (flat, no glow) -->
+<div id="speedLines"></div>
+
+<!-- In-game HUD -->
+<div id="hud">
+  <div id="scoreboard">
+    <div class="sb-team sb-blue" id="sc0">0</div>
+    <div class="sb-clock" id="clock">5:00</div>
+    <div class="sb-team sb-orange" id="sc1">0</div>
+  </div>
+  <div id="tourneyBadge" hidden></div>
+
+  <!-- Center Announcements & Countdown -->
+  <div id="msg"></div>
+  <div id="subMsg"></div>
+
+  <!-- Event Callout Feed (the ONE animated UI moment) -->
+  <div id="eventFeed"></div>
+
+  <!-- Replay Banner -->
+  <div id="replayBanner" hidden>
+    <span id="replayTitle">Goal Replay</span>
+    <span class="rp-skip">Space or click to skip</span>
+  </div>
+
+  <!-- Radial Boost Gauge -->
+  <div id="boostWrap">
+    <svg width="112" height="112" viewBox="0 0 112 112">
+      <circle cx="56" cy="56" r="46" fill="#0d1117" stroke="#242c3a" stroke-width="8"/>
+      <circle id="boostArc" cx="56" cy="56" r="46" fill="none" stroke="#f97316" stroke-width="8"
+              stroke-linecap="butt" stroke-dasharray="289.03" stroke-dashoffset="194"/>
+    </svg>
+    <div class="boost-inner">
+      <span id="boostVal">33</span>
+    </div>
+  </div>
+
+  <!-- Speedometer -->
+  <div id="speedBadge">
+    <span id="speedVal">0</span> <small>km/h</small>
+    <span id="superTag" hidden>Supersonic</span>
+  </div>
+
+  <div id="camBadge">Ball Cam</div>
+  <div id="padBadge"><span id="padText">Keyboard</span></div>
+  <div id="chatFeed"></div>
+
+  <!-- Off-screen Ball Indicator Arrow -->
+  <div id="ballArrow">
+    <svg width="32" height="32" viewBox="0 0 32 32" style="transform:translate(-50%,-50%)">
+      <polygon points="16,2 28,26 16,20 4,26" fill="#f97316" stroke="#0d1117" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+
+<!-- Pause / Menu Button & Drawer -->
+<button id="menuBtn" hidden>Menu</button>
+<div id="menuDrawer" hidden>
+  <strong class="drawer-title">Turbo Kickoff 3D</strong>
+  <div class="row">
+    <button id="home">Main Menu</button>
+    <button id="again">Restart</button>
+    <button id="modeBtn">1v1 vs Bot</button>
+    <button id="arenaBtn">Arena: Champions</button>
+    <button id="online">Play Online</button>
+    <button id="mute">Sound: ON</button>
+    <button id="full">Fullscreen</button>
+  </div>
+  <div id="status">Playing 1v1 against the computer.</div>
+  <input id="link" readonly hidden>
+  <div id="help"></div>
+</div>
+
+<!-- Tab Scoreboard Overlay -->
+<div id="tabBoard" hidden>
+  <div class="tb-card">
+    <div class="tb-title" id="tbHeader"></div>
+    <div class="tb-head"><span>Player</span><span>Score</span><span>Goals</span><span>Shots</span><span>Saves</span><span>Demos</span></div>
+    <div id="tbRows"></div>
+  </div>
+</div>
+
+<!-- Post-Match / Tournament Summary Overlay -->
+<div id="postMatch" class="screen center-screen" hidden>
+  <div class="pm-card">
+    <h2 id="pmTitle">Match Over</h2>
+    <div class="pm-score" id="pmScore">0 — 0</div>
+    <div class="pm-xp" id="pmXp"></div>
+    <div class="pm-stats" id="pmStats"></div>
+    <div class="pm-actions">
+      <button class="mbtn primary" id="pmNext">Play Again</button>
+      <button class="mbtn" id="pmMenu">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Start Screen -->
+<div id="start" class="screen">
+  <div class="rl-topbar">
+    <div class="prof-name" id="profName">Local Record</div>
+    <div class="prof-meta" id="profMeta">0 wins · 0 goals</div>
+  </div>
+
+  <div class="start-stack">
+    <div class="logo">
+      <h1>3D Car Soccer in Your Browser</h1>
+      <p>Turbo Kickoff 3D — for solo players, local 2-player matches, and online games with friends.</p>
+    </div>
+
+    <div class="rl-nav">
+      <div class="mode-tabs" id="teamSizeRow">
+        <button class="tab active" data-size="1">1v1</button>
+        <button class="tab" data-size="2">2v2</button>
+        <button class="tab" data-size="3">3v3</button>
+      </div>
+      <button class="mbtn primary" id="btnPlayMatch">Play Match</button>
+      <button class="mbtn" id="btnTournament">Championship Cup</button>
+      <button class="mbtn" id="btnFreePlay">Free Play</button>
+      <button class="mbtn" id="btnTwoPlayer">Local 2 Players</button>
+      <button class="mbtn" id="startOnline">Online Party</button>
+      <button class="mbtn" id="openGarage">Garage &amp; Customizer</button>
+      <button class="mbtn" id="openSettings">Arena &amp; Settings</button>
+    </div>
+  </div>
+
+  <div class="rl-bottombar">
+    <span><strong>WASD</strong> Drive &amp; Pitch · <strong>Space / RMB</strong> Jump &amp; Flip · <strong>LMB / J</strong> Boost · <strong>Shift</strong> Drift &amp; Air Roll · <strong>Q/E</strong> Air Roll · <strong>C</strong> Ball Cam</span>
+    <span><strong>Tab</strong> Scoreboard · <strong>1–4</strong> Quick Chat · <strong>R</strong> Reset Ball</span>
+  </div>
+</div>
+
+<!-- Settings & Arena Screen -->
+<div id="settings" class="screen center-screen" hidden>
+  <div class="panel-wrap">
+    <div class="logo"><h2>Arena &amp; Settings</h2></div>
+    <div class="menu-panel flat-panel">
+      <div class="setting-row"><span>Arena Map</span>
+        <select id="arenaSel">
+          <option value="champions" selected>Champions Field (Sunset)</option>
+          <option value="neotokyo">Neo Tokyo (Night)</option>
+          <option value="mannfield">Mannfield (Daylight)</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Match Length</span>
+        <select id="len">
+          <option value="90">1:30 Blitz</option>
+          <option value="180">3 Minutes</option>
+          <option value="300" selected>5 Minutes</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Bot Difficulty</span>
+        <select id="level">
+          <option value="0">Rookie</option>
+          <option value="1" selected>Pro</option>
+          <option value="2">All-Star</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Default Camera</span>
+        <select id="cam">
+          <option value="1" selected>Ball Cam</option>
+          <option value="0">Car Cam</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Camera Settings</span>
+        <select id="camPreset">
+          <option value="pro" selected>Standard Pro</option>
+          <option value="wide">Wide View</option>
+          <option value="close">Close Dribble</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Keyboard Controls</span>
+        <select id="kbmScheme">
+          <option value="hybrid" selected>Standard (Space/RMB Jump, C Cam)</option>
+          <option value="rl">RL Classic (RMB Jump, Space Cam)</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Goal Replays</span>
+        <select id="replayToggle">
+          <option value="1" selected>Enabled</option>
+          <option value="0">Off</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Graphics Quality</span>
+        <select id="gfxQual">
+          <option value="high" selected>High (Shadows + Crowd)</option>
+          <option value="med">Performance</option>
+        </select>
+      </div>
+      <button class="mbtn primary" id="back">Save &amp; Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- Garage Screen (Live 3D Car Showcase on Right) -->
+<div id="garage" class="screen garage-screen" hidden>
+  <div class="panel-wrap">
+    <div class="logo">
+      <h2>Garage &amp; Customizer</h2>
+      <p>Changes update your 3D car live.</p>
+    </div>
+    <div class="menu-panel flat-panel">
+      <div class="setting-row"><span>Chassis</span>
+        <select id="carBody">
+          <option value="dart" selected>Dart (Octane)</option>
+          <option value="mule">Mule (Fennec)</option>
+          <option value="viper">Viper (Dominus)</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Decal / Livery</span>
+        <select id="carDecal">
+          <option value="vitality" selected>Vitality Pro</option>
+          <option value="stripes">Twin Stripes</option>
+          <option value="carbon">Carbon Tech</option>
+          <option value="flames">Flames</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Team Paint</span>
+        <select id="carPaint">
+          <option value="0x00b4ff" selected>Cobalt Blue</option>
+          <option value="0x2563eb">Royal Blue</option>
+          <option value="0x06b6d4">Sky Cyan</option>
+          <option value="0x10b981">Emerald</option>
+          <option value="0x8b5cf6">Violet</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Wheel Style</span>
+        <select id="carWheels">
+          <option value="apex" selected>Apex Ring</option>
+          <option value="alloy">OEM Alloy</option>
+          <option value="aero">Aero Gold</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Boost Trail</span>
+        <select id="boostCol">
+          <option value="0xffae00" selected>Gold</option>
+          <option value="0x00e5ff">Cyan</option>
+          <option value="0xff2a55">Crimson</option>
+          <option value="0x22c55e">Lime</option>
+          <option value="0xa855f7">Violet</option>
+          <option value="rainbow">Rainbow</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Goal Explosion</span>
+        <select id="goalFx">
+          <option value="shock" selected>Shockwave</option>
+          <option value="confetti">Party Confetti</option>
+          <option value="nova">Supernova</option>
+          <option value="gravity">Gravity Rift</option>
+        </select>
+      </div>
+      <div class="garage-extras">
+        <button class="sub-btn" id="openSketchfab">3D Octane Model</button>
+        <button class="sub-btn" id="openBallModal">3D Ball Model</button>
+      </div>
+      <button class="mbtn primary" id="closeGarage">Save &amp; Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sketchfab Reference Modals -->
+<div id="sfOctane" class="modal" hidden>
+  <div class="modal-inner">
+    <div class="modal-top"><span>Vitality X Conifer — Octane Away (2022–2023)</span><button onclick="this.closest('.modal').hidden=true">Close</button></div>
+    <iframe title="Vitality Octane" allowfullscreen allow="autoplay; fullscreen; xr-spatial-tracking" data-src="https://sketchfab.com/models/be554bb58bfa4d0aa7cdd2190462834f/embed"></iframe>
+  </div>
+</div>
+<div id="sfBall" class="modal" hidden>
+  <div class="modal-inner">
+    <div class="modal-top"><span>Ball — Rocket League</span><button onclick="this.closest('.modal').hidden=true">Close</button></div>
+    <iframe title="Rocket League Ball" allowfullscreen allow="autoplay; fullscreen; xr-spatial-tracking" data-src="https://sketchfab.com/models/2c8911aa1dcd4c53bad842f2d354dfe2/embed"></iframe>
+  </div>
+</div>
+
+<!-- Mobile Touch Controls -->
+<div id="pad">
+  <div class="pad-group">
+    <button data-k="arrowleft">◀</button>
+    <button data-k="arrowright">▶</button>
+    <button data-k="arrowup">▲</button>
+    <button data-k="arrowdown">▼</button>
+  </div>
+  <div class="pad-group">
+    <button data-k="k" class="pad-act">Jump</button>
+    <button data-k="j" class="pad-boost">Boost</button>
+    <button data-k="shift">Drift</button>
+    <button id="padCam">Cam</button>
+  </div>
+</div>
+
+<script src="js/constants.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/cars.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/network.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
