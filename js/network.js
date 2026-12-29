@@ -28,7 +28,7 @@ window.TK = window.TK || {};
     if (peer) return hooks.onStatus('Room already active — share the link above.');
     const code = Math.random().toString(36).slice(2, 8);
     hooks.onStatus('Creating online room…');
-    peer = new Peer('turbokick-' + code);
+    peer = new Peer('rocketfeet-' + code);
     peer.on('open', () => {
       role = 'host';
       remoteInput = null;
@@ -56,7 +56,7 @@ window.TK = window.TK || {};
     hooks.onStatus('Joining room…');
     peer = new Peer();
     peer.on('open', () => {
-      conn = peer.connect('turbokick-' + code);
+      conn = peer.connect('rocketfeet-' + code);
       conn.on('open', () => {
         role = 'guest';
         hooks.onStatus('Connected! You are ORANGE.');

@@ -218,7 +218,7 @@ window.TK = window.TK || {};
     g.fillStyle = '#ffffff';
     g.font = '800 34px Rajdhani,sans-serif';
     g.textAlign = 'center';
-    g.fillText('TURBO KICKOFF 3D   •   CHAMPIONSHIP ARENA   •   SUPERSONIC LEAGUE   •', 512, 44);
+    g.fillText('ROCKET FEET   •   CHAMPIONSHIP ARENA   •   SUPERSONIC LEAGUE   •', 512, 44);
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
